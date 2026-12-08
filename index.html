@@ -42,8 +42,12 @@ var tg=window.Telegram&&Telegram.WebApp;try{tg&&(tg.ready(),tg.expand())}catch(e
 var ws,cfg,S={cards:[],phase:'wait',endAt:0,total:1,bal:0,bet:5,page:0,drawn:[],mk:{},auto:false,ann:{},res:null,msg:'Connecting…'};
 var app=document.getElementById('app'),pad=function(n){return n<10?'0'+n:''+n};
 function send(o){ws&&ws.readyState===1&&ws.send(JSON.stringify(o))}
-function connect(){ws=new WebSocket(location.origin.replace(/^http/,'ws'));
-ws.onopen=function(){send({t:'auth',initData:(tg&&tg.initData)||('dev:'+(new URLSearchParams(location.search).get('u')||1)+':Guest')})};
+var WS_URL='';  // set to 'wss://your-game-server' if this page is hosted separately from server.js (e.g. on Vercel)
+var ERR={no_token:'The server has no BOT_TOKEN configured.',no_initdata:'Open the game from the bot\'s Play button, or log in below.',bad_signature:'Telegram login check failed. BOT_TOKEN on the server must be the token of the bot that opened this app.',expired:'Login data expired. Close and reopen the app.'};
+function tok(){try{return localStorage.getItem('kt')}catch(e){return null}}
+function connect(){ws=new WebSocket(WS_URL||location.origin.replace(/^http/,'ws'));
+ws.onopen=function(){var q=new URLSearchParams(location.search).get('u'),t=tok();
+if(tg&&tg.initData)send({t:'auth',initData:tg.initData});else if(q)send({t:'auth',initData:'dev:'+q+':Guest'});else if(t)send({t:'auth',token:t});else{S.phase='login';render()}};
 ws.onmessage=function(e){on(JSON.parse(e.data))};ws.onclose=function(){S.phase='wait';S.msg='Reconnecting…';render();setTimeout(connect,2000)}}
 var LINES=[];(function(){var k;for(k=0;k<5;k++)LINES.push({rc:1,c:[0,1,2,3,4].map(function(x){return k*5+x})});for(k=0;k<5;k++)LINES.push({rc:1,c:[0,1,2,3,4].map(function(x){return x*5+k})});LINES.push({c:[0,6,12,18,24]},{c:[4,8,12,16,20]})})();
 function done(m){var d={},cells={};LINES.forEach(function(L,n){if(L.c.every(function(i){return m[i]})){d[n]=1;L.c.forEach(function(i){cells[i]=1})}});return{d:d,cells:cells}}
@@ -53,7 +57,9 @@ function toast(t){var d=document.createElement('div');d.className='toast';d.text
 function on(m){
 if(m.t==='hello'){cfg=m.cfg}
 else if(m.t==='register'){S.phase='reg';render()}
-else if(m.t==='err'){if(S.phase==='wait'&&!cfg){S.msg=m.e;render()}else toast(m.e)}
+else if(m.t==='err'){if(cfg)toast(m.e);else if(m.e==='session_expired'){try{localStorage.removeItem('kt')}catch(x){}S.phase='login';render()}else{S.phase='wait';S.msg=ERR[m.e]||m.e;S.retry=1;render()}}
+else if(m.t==='login_link'){if(tg&&tg.initData&&tg.openTelegramLink)tg.openTelegramLink(m.url);else window.open(m.url,'_blank');S.wait=1;render()}
+else if(m.t==='login_ok'){try{localStorage.setItem('kt',m.token)}catch(x){}send({t:'auth',token:m.token})}
 else if(m.t==='round'){S.cards=m.cards;S.phase=m.phase;S.total=m.left||1;S.endAt=Date.now()+m.left;S.drawn=m.drawn;S.bal=m.bal;S.mk={};S.ann={};S.res=null;S.page=0;
  mine().forEach(function(c){S.mk[c.id]={12:1};if(S.auto)m.drawn.forEach(function(n){am(c,n)})});closeM();render()}
 else if(m.t==='taken'){var c=S.cards[m.card];c.o=m.o;c.bet=m.bet;if(S.phase==='lobby')render()}
@@ -70,7 +76,8 @@ if(n===0)cl+=' free';else if(dr&&dr.indexOf(n)>=0)cl+=mk[i]?' mk':' hit';if(ls.c
 h+='<div class="'+cl+'" data-i="'+i+'">'+(n===0?'★':pad(n))+'</div>'}h+='<div>'+badge(r,ls)+'</div>'}
 for(k=0;k<5;k++)h+='<div>'+badge(5+k,ls)+'</div>';return h+'<div></div></div>'}
 function render(){
-if(S.phase==='wait'){app.innerHTML='<div class="center">'+S.msg+'</div>';return}
+if(S.phase==='wait'){app.innerHTML='<div class="center">'+S.msg+(S.retry?'<p><button class="btn go" id="lg">Log in with Telegram</button></p>':'')+'</div>';return}
+if(S.phase==='login'){app.innerHTML='<div class="center"><h1>⚡ Fast Keno ★</h1><p>Sign in with Telegram to play.</p><button class="btn go" id="lg">Log in with Telegram</button>'+(S.wait?'<p class="mut">Waiting for you in the bot…<br>Tap <b>Start</b> in the chat (share your contact the first time), then come back here.</p>':'')+'</div>';return}
 if(S.phase==='reg'){app.innerHTML='<div class="center"><h1>Register first</h1><p>Open the bot chat, tap <b>📱 Share contact</b>, then come back here.</p><button class="btn go" onclick="tg&&tg.close()">Close</button></div>';return}
 var h='<div class="top"><h1>⚡ Fast Keno ★</h1><div class="bal" id="bal">🪙 '+S.bal+'</div></div>';
 if(S.phase==='lobby'){var ps=Math.ceil(S.cards.length/20),pg=S.cards.slice(S.page*20,S.page*20+20),n=mine().length;
@@ -92,6 +99,7 @@ d.innerHTML='<div class="modal"><div class="mbox"><h2>'+(r.rows.length?(r.win>0?
 r.rows.map(function(x){return '<div class="row"><span>Card '+(x.card+1)+' · '+x.note+'</span><b>'+x.win+'</b></div>'}).join('')+'<div class="mut" style="margin-top:12px">Next round starts in a few seconds…</div></div></div>';document.body.appendChild(d)}
 function closeM(){var m=document.getElementById('mw');m&&m.remove()}
 document.addEventListener('click',function(e){var t=e.target;function up(s){return t.closest(s)}
+if(up('#lg'))return send({t:'login_start'});
 if(S.phase==='lobby'){var b=up('[data-bet]');if(b){S.bet=+b.getAttribute('data-bet');return render()}
 if(up('#more')){S.page=(S.page+1)%Math.ceil(S.cards.length/20);return render()}
 var k=up('[data-card]');if(k){var c=S.cards[+k.getAttribute('data-card')];send(c.o===1?{t:'release',card:c.id}:{t:'claim',card:c.id,bet:S.bet})}}
