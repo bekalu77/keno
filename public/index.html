@@ -80,7 +80,7 @@ for(k=0;k<5;k++)h+='<div>'+badge(5+k,ls)+'</div>';return h+'<div></div></div>'}
 function render(){
 if(S.phase==='wait'){app.innerHTML='<div class="center">'+S.msg+(S.retry?'<p><button class="btn go" id="lg">Log in with Telegram</button></p>':'')+'</div>';return}
 if(S.phase==='login'){app.innerHTML='<div class="center"><h1>⚡ Fast Keno ★</h1><p>Sign in with Telegram to play.</p><button class="btn go" id="lg">Log in with Telegram</button>'+(S.wait?(S.url?'<p><a class="btn go" href="'+S.url+'" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Open Telegram</a></p>':'')+'<p class="mut">Waiting for you in the bot…<br>Tap <b>Start</b> in the chat (share your contact the first time), then tap <b>Yes, log me in</b> and come back here.</p>':'')+'</div>';return}
-if(S.phase==='reg'){app.innerHTML='<div class="center"><h1>Register first</h1><p>Open the bot chat, tap <b>📱 Share contact</b>, then come back here.</p><button class="btn go" id="rt">I have registered</button></div>';return}
+if(S.phase==='reg'){app.innerHTML='<div class="center"><h1>Register first</h1><p>Open the bot chat, tap <b>📱 Share contact</b>, then come back here.</p>'+(S.regTry?'<p class="mut">Not registered yet. After you share your contact the bot should reply: You are registered. If the bot stays silent, its webhook is not connected yet (open /api/setup?key=YOUR_SETUP_KEY once and check /api/health).</p>':'')+'<button class="btn go" id="rt">I have registered</button></div>';return}
 var h='<div class="top"><h1>⚡ Fast Keno ★</h1><div class="bal" id="bal">🪙 '+S.bal+'</div></div>';
 if(S.phase==='lobby'){var ps=Math.ceil(S.cards.length/20),pg=S.cards.slice(S.page*20,S.page*20+20),n=mine().length;
 h+='<div class="cdn">Choose your cards · <b id="cd">0</b>s<div class="pb"><i id="pb"></i></div><div class="mut" style="margin-top:6px">Each card can be taken by one player only. Rows &amp; columns '+cfg.payRC+'× · diagonals '+cfg.payDG+'× · ★ no line = money back · ★ + row/column ×'+cfg.star+'</div></div>'+
@@ -102,7 +102,7 @@ r.rows.map(function(x){return '<div class="row"><span>Card '+(x.card+1)+' · '+x
 function closeM(){var m=document.getElementById('mw');m&&m.remove()}
 document.addEventListener('click',function(e){var t=e.target;function up(s){return t.closest(s)}
 if(up('#lg'))return loginStart();
-if(up('#rt')){loop=0;S.phase='wait';S.msg='Checking…';render();return startLoop()}
+if(up('#rt')){S.regTry=1;loop=0;S.phase='wait';S.msg='Checking…';render();return startLoop()}
 if(S.phase==='lobby'){var b=up('[data-bet]');if(b){S.bet=+b.getAttribute('data-bet');return render()}
 if(up('#more')){S.page=(S.page+1)%Math.ceil(S.cards.length/20);return render()}
 var k=up('[data-card]');if(k){var c=S.cards[+k.getAttribute('data-card')];claim(c)}}
