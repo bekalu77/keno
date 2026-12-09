@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fast Keno Star</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--ink:#1d1b16;--mut:#7a746a;--acc:#e8a200;--hit:#16a34a;--line:#e3ddd0;--free:#fde9b0;--sh:0 2px 8px rgba(0,0,0,.08)}
+@media (prefers-color-scheme:dark){:root{--bg:#14161c;--card:#1e2129;--ink:#f1efe9;--mut:#9a968c;--line:#2e323d;--free:#5a4510;--sh:0 2px 8px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{max-width:520px;margin:0 auto;padding:12px 12px 84px}
+h1{font-size:19px;margin:0}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.bal{background:var(--card);padding:6px 12px;border-radius:20px;font-weight:700;box-shadow:var(--sh)}.mut{color:var(--mut);font-size:13px}
+.cdn{background:var(--card);border-radius:14px;padding:10px 14px;box-shadow:var(--sh);margin-bottom:8px}.cdn b{font-size:22px;color:var(--acc)}
+.pb{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}.pb i{display:block;height:100%;background:var(--acc);width:100%}
+.chips{display:flex;gap:8px;margin:8px 0}.chip{flex:1;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 0;font-weight:700;font-size:15px}
+.chip.on{border-color:var(--acc);background:var(--acc);color:#1d1b16}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.tk{background:var(--card);border-radius:14px;padding:8px;box-shadow:var(--sh);border:2px solid transparent;position:relative}
+.tk.mine{border-color:var(--acc)}.tk.taken{opacity:.35;pointer-events:none}.tk .id{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;margin-bottom:5px}
+.cd{display:grid;grid-template-columns:repeat(5,1fr) 1.5fr;gap:3px;align-items:center;text-align:center}
+.c{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:7px;background:var(--bg);font-weight:600;font-size:11px;border:2px solid transparent;user-select:none}
+.big .c{font-size:17px;border-radius:10px}.c.free{background:var(--free)}
+.c.hit{border-color:var(--acc);animation:p .7s infinite alternate;cursor:pointer}.c.mk{background:var(--hit);color:#fff;border-color:var(--hit);animation:none}
+.c.ln{background:var(--acc);color:#1d1b16;border-color:var(--acc);animation:none}@keyframes p{to{transform:scale(1.08);box-shadow:0 0 8px var(--acc)}}
+.mb{font-size:10px;font-weight:800;padding:2px 3px;border-radius:6px;background:var(--acc);color:#1d1b16;white-space:nowrap}.big .mb{font-size:12px;padding:3px 5px}
+.mb.dn{background:var(--hit);color:#fff}.mb.st{background:#a855f7;color:#fff}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);display:flex;gap:8px;max-width:520px;margin:0 auto}
+.btn{border:0;border-radius:14px;padding:14px;font-weight:700;font-size:16px;background:var(--card);color:var(--ink);box-shadow:var(--sh)}.btn.go{flex:1;background:var(--acc);color:#1d1b16}
+.ball{width:78px;height:78px;border-radius:50%;margin:6px auto;background:radial-gradient(circle at 30% 30%,#fff7d6,var(--acc));color:#1d1b16;font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:var(--sh);animation:pop .4s}
+.ball.star{background:radial-gradient(circle at 30% 30%,#fff,#a855f7);color:#fff;font-size:40px}@keyframes pop{from{transform:scale(.2)}to{transform:scale(1)}}
+.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0}
+.strip span{aspect-ratio:1;border-radius:6px;background:var(--card);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:1px solid var(--line)}
+.strip .f{background:var(--acc);color:#1d1b16;border-color:var(--acc)}.strip .s{background:#a855f7;color:#fff;border-color:#a855f7}
+.ctl{text-align:center;margin:6px 0 12px}.ctl button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:7px 14px;font-size:13px;font-weight:600}.ctl .on{background:var(--hit);color:#fff}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--acc);color:#1d1b16;padding:10px 18px;border-radius:20px;font-weight:800;z-index:9;white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.mbox{background:var(--card);border-radius:20px;padding:22px;width:100%;max-width:380px;text-align:center}.win{font-size:34px;font-weight:800;color:var(--hit);margin:6px 0}
+.row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line);text-align:left}
+.center{text-align:center;padding:60px 20px}
+</style></head><body><div id="app"></div>
+<script>
+var tg=window.Telegram&&Telegram.WebApp;try{tg&&(tg.ready(),tg.expand())}catch(e){}
+var ws,cfg,S={cards:[],phase:'wait',endAt:0,total:1,bal:0,bet:5,page:0,drawn:[],mk:{},auto:false,ann:{},res:null,msg:'Connecting…'};
+var app=document.getElementById('app'),pad=function(n){return n<10?'0'+n:''+n};
+var API='';  // leave empty: the page and /api live on the same Vercel domain
+var ERR={no_token:'The server has no BOT_TOKEN configured.',no_initdata:'Open the game from the bot\'s Play button, or log in below.',bad_signature:'Telegram login check failed. BOT_TOKEN must be the token of the bot that opened this app.',expired:'Login data expired. Close and reopen the app.'};
+var sess=null,loop=0,round=-1,resDone=0,sig='';
+function tok(){try{return localStorage.getItem('kt')}catch(e){return null}}
+function api(path,body){var h={'content-type':'application/json'},q=new URLSearchParams(location.search).get('u'),t=sess||(tg&&tg.initData?null:tok());
+if(q)h.authorization='dev '+q+':Guest';else if(t)h.authorization='Bearer '+t;else if(tg&&tg.initData)h.authorization='tma '+tg.initData;
+return fetch(API+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){return r.json()})}
+function startLoop(){if(!loop){loop=1;poll()}}
+function poll(){api('/api/state?r='+round).then(handleState).catch(function(){if(!cfg){S.phase='wait';S.msg='Connecting…';render()}}).then(function(){if(loop)setTimeout(poll,1500)})}
+var LINES=[];(function(){var k;for(k=0;k<5;k++)LINES.push({rc:1,c:[0,1,2,3,4].map(function(x){return k*5+x})});for(k=0;k<5;k++)LINES.push({rc:1,c:[0,1,2,3,4].map(function(x){return x*5+k})});LINES.push({c:[0,6,12,18,24]},{c:[4,8,12,16,20]})})();
+function done(m){var d={},cells={};LINES.forEach(function(L,n){if(L.c.every(function(i){return m[i]})){d[n]=1;L.c.forEach(function(i){cells[i]=1})}});return{d:d,cells:cells}}
+function mine(){return S.cards.filter(function(c){return c.o===1})}
+function star(){return S.drawn.indexOf(-1)>=0}
+function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove()},1900)}
+function handleState(j){
+if(j.error){loop=0;if(j.error==='register')S.phase='reg';else if(j.error==='session_expired'||(j.error==='no_initdata'&&!tok()&&!(tg&&tg.initData))){try{localStorage.removeItem('kt')}catch(x){}sess=null;S.phase='login'}else{S.phase='wait';S.msg=ERR[j.error]||j.error;S.retry=1}render();return}
+if(j.tok)sess=j.tok;cfg=j.cfg;
+if(j.cards){S.cards=j.cards;round=j.round;S.mk={};S.ann={};S.res=null;resDone=0;S.page=0;S.drawn=[];closeM()}
+if(j.bal!=null)S.bal=j.bal;
+if(j.cl)S.cards.forEach(function(c){var x=j.cl[c.id];c.o=x?x[0]:0;c.bet=x?x[1]:0});
+S.endAt=Date.now()+j.left;S.total=cfg.lobbyMs;S.phase=j.phase;
+mine().forEach(function(c){if(!S.mk[c.id])S.mk[c.id]={12:1}});
+var d=j.drawn||[];for(var i=S.drawn.length;i<d.length;i++){var n=d[i];S.drawn.push(n);if(n<0)toast('⭐ STAR! Row/column prizes ×'+cfg.star);mine().forEach(function(c){if(S.auto&&n>0)am(c,n);chk(c)})}
+if(!resDone&&mine().length&&(j.phase==='result'||S.drawn.length>=cfg.draws)){resDone=1;api('/api/result?r='+round).then(function(r){if(r.error){resDone=0;return}S.res=r;S.bal=r.bal;showRes();sig='';render()})}
+var s2=[S.phase,S.drawn.length,JSON.stringify(j.cl||0),S.bal,S.auto,S.page,j.cards?1:0].join('|');if(s2!==sig){sig=s2;render()}}
+function claim(c){api('/api/claim',{round:round,card:c.id,bet:S.bet,action:c.o===1?'release':'claim'}).then(function(j){if(j.error){toast(j.error);return}S.bal=j.bal;S.cards.forEach(function(x){var v=j.cl[x.id];x.o=v?v[0]:0;x.bet=v?v[1]:0});sig='';render()})}
+function loginStart(){api('/api/login',{}).then(function(j){if(!j.url){toast('Login unavailable');return}S.url=j.url;S.wait=1;render();if(tg&&tg.initData&&tg.openTelegramLink)tg.openTelegramLink(j.url);else window.open(j.url,'_blank');
+var tries=0;(function w(){api('/api/login?n='+j.nonce).then(function(r){if(r.token){try{localStorage.setItem('kt',r.token)}catch(x){}sess=r.token;S.wait=0;S.phase='wait';S.msg='Loading…';render();startLoop()}else if(++tries<150)setTimeout(w,2000)})})()})}
+function am(c,n){c.nums.forEach(function(x,i){if(x===n&&n>0)S.mk[c.id][i]=1})}
+function chk(c){var d=done(S.mk[c.id]).d;Object.keys(d).forEach(function(n){var k=c.id+'-'+n;if(!S.ann[k]){S.ann[k]=1;toast('🎉 Line! +'+c.bet*(LINES[n].rc?cfg.payRC:cfg.payDG))}})}
+function badge(n,ls){var st=star()&&LINES[n].rc;return '<span class="mb'+(ls.d[n]?' dn':st?' st':'')+'">'+(cfg.payRC*(st?cfg.star:1))+'×</span>'}
+function card(c,mk,dr,big){var ls=done(mk||{12:1}),h='<div class="cd'+(big?' big':'')+'">';
+for(var r=0;r<5;r++){for(var k=0;k<5;k++){var i=r*5+k,n=c.nums[i],cl='c';
+if(n===0)cl+=' free';else if(dr&&dr.indexOf(n)>=0)cl+=mk[i]?' mk':' hit';if(ls.cells[i]&&n)cl+=' ln';
+h+='<div class="'+cl+'" data-i="'+i+'">'+(n===0?'★':pad(n))+'</div>'}h+='<div>'+badge(r,ls)+'</div>'}
+for(k=0;k<5;k++)h+='<div>'+badge(5+k,ls)+'</div>';return h+'<div></div></div>'}
+function render(){
+if(S.phase==='wait'){app.innerHTML='<div class="center">'+S.msg+(S.retry?'<p><button class="btn go" id="lg">Log in with Telegram</button></p>':'')+'</div>';return}
+if(S.phase==='login'){app.innerHTML='<div class="center"><h1>⚡ Fast Keno ★</h1><p>Sign in with Telegram to play.</p><button class="btn go" id="lg">Log in with Telegram</button>'+(S.wait?(S.url?'<p><a class="btn go" href="'+S.url+'" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Open Telegram</a></p>':'')+'<p class="mut">Waiting for you in the bot…<br>Tap <b>Start</b> in the chat (share your contact the first time), then tap <b>Yes, log me in</b> and come back here.</p>':'')+'</div>';return}
+if(S.phase==='reg'){app.innerHTML='<div class="center"><h1>Register first</h1><p>Open the bot chat, tap <b>📱 Share contact</b>, then come back here.</p><button class="btn go" id="rt">I have registered</button></div>';return}
+var h='<div class="top"><h1>⚡ Fast Keno ★</h1><div class="bal" id="bal">🪙 '+S.bal+'</div></div>';
+if(S.phase==='lobby'){var ps=Math.ceil(S.cards.length/20),pg=S.cards.slice(S.page*20,S.page*20+20),n=mine().length;
+h+='<div class="cdn">Choose your cards · <b id="cd">0</b>s<div class="pb"><i id="pb"></i></div><div class="mut" style="margin-top:6px">Each card can be taken by one player only. Rows &amp; columns '+cfg.payRC+'× · diagonals '+cfg.payDG+'× · ★ no line = money back · ★ + row/column ×'+cfg.star+'</div></div>'+
+'<div class="chips">'+cfg.bets.map(function(b){return '<button class="chip'+(b===S.bet?' on':'')+'" data-bet="'+b+'">'+b+'</button>'}).join('')+'</div><div class="grid">';
+pg.forEach(function(c){h+='<div class="tk'+(c.o===1?' mine':c.o===2?' taken':'')+'" data-card="'+c.id+'"><div class="id"><span>Card '+(c.id+1)+'</span><span>'+(c.o===1?'✅ bet '+c.bet:c.o===2?'🔒 taken':'')+'</span></div>'+card(c)+'</div>'});
+h+='</div><div class="bar"><button class="btn" id="more">🔄 More cards ('+(S.page+1)+'/'+ps+')</button><div class="btn go" style="text-align:center">'+n+' card'+(n===1?'':'s')+' · '+n*S.bet+' 🪙</div></div>'}
+else{var my=mine(),d='';
+h+='<div class="ball'+(S.drawn.length&&S.drawn[S.drawn.length-1]<0?' star':'')+'">'+(S.drawn.length?(S.drawn[S.drawn.length-1]<0?'★':pad(S.drawn[S.drawn.length-1])):'?')+'</div><div class="mut" style="text-align:center">Ball '+S.drawn.length+' of '+cfg.draws+'</div><div class="strip">';
+for(var i=0;i<cfg.draws;i++){var b=S.drawn[i];h+='<span'+(b?(b<0?' class="s"':' class="f"'):'')+'>'+(b?(b<0?'★':pad(b)):'')+'</span>'}
+h+='</div><div class="ctl"><button id="auto" class="'+(S.auto?'on':'')+'">Auto-mark</button></div>';
+if(!my.length)h+='<div class="center mut">You are watching this round. Pick cards in the next one!</div>';
+my.forEach(function(c){h+='<div class="tk mine" style="margin-bottom:10px" data-card="'+c.id+'"><div class="id"><span>Card '+(c.id+1)+'</span><span>Bet '+c.bet+'</span></div>'+card(c,S.mk[c.id],S.drawn,1)+'</div>'})}
+app.innerHTML=h;tickCd()}
+function tickCd(){var e=document.getElementById('cd');if(!e)return;var l=Math.max(0,S.endAt-Date.now());e.textContent=Math.ceil(l/1000);var p=document.getElementById('pb');p&&(p.style.width=(l/S.total*100)+'%')}
+setInterval(tickCd,200);
+function showRes(){var r=S.res,d=document.createElement('div');d.id='mw';
+d.innerHTML='<div class="modal"><div class="mbox"><h2>'+(r.rows.length?(r.win>0?'Round result':'No luck'):'Round finished')+'</h2><div class="win">'+(r.rows.length?'+'+r.win+' 🪙':(r.star?'★ drawn':''))+'</div>'+
+r.rows.map(function(x){return '<div class="row"><span>Card '+(x.card+1)+' · '+x.note+'</span><b>'+x.win+'</b></div>'}).join('')+'<div class="mut" style="margin-top:12px">Next round starts in a few seconds…</div></div></div>';document.body.appendChild(d)}
+function closeM(){var m=document.getElementById('mw');m&&m.remove()}
+document.addEventListener('click',function(e){var t=e.target;function up(s){return t.closest(s)}
+if(up('#lg'))return loginStart();
+if(up('#rt')){loop=0;S.phase='wait';S.msg='Checking…';render();return startLoop()}
+if(S.phase==='lobby'){var b=up('[data-bet]');if(b){S.bet=+b.getAttribute('data-bet');return render()}
+if(up('#more')){S.page=(S.page+1)%Math.ceil(S.cards.length/20);return render()}
+var k=up('[data-card]');if(k){var c=S.cards[+k.getAttribute('data-card')];claim(c)}}
+else if(S.phase==='draw'){if(up('#auto')){S.auto=!S.auto;if(S.auto)mine().forEach(function(c){S.drawn.forEach(function(n){am(c,n)});chk(c)});return render()}
+var cell=up('.c.hit'),kk=up('[data-card]');if(cell&&kk){var cd=S.cards[+kk.getAttribute('data-card')];S.mk[cd.id][+cell.getAttribute('data-i')]=1;chk(cd);render()}}});
+render();startLoop();
+</script></body></html>

@@ -1,16 +1,25 @@
-# Fast Keno Star (Telegram mini app)
+# Fast Keno Star (Telegram mini app, Vercel)
 
-Public keno-bingo rounds for Telegram: 20-second card selection (one owner per card), a 20-ball draw from 01-60 plus a star ball, Telegram contact registration.
+Public keno-bingo rounds: 20 s to choose cards (one owner per card), then a 20-ball draw from 01-60 plus a star ball. Works as a Telegram mini app and as a normal web page (login through the bot).
 
-## Run
-    npm install
-    BOT_TOKEN=<token from @BotFather> WEBAPP_URL=https://your-domain node server.js
+## How it runs on Vercel
+No server stays running. Rounds are a pure function of the clock (round = time / 51 s); cards and draw order are derived from a secret, and only balls already "drawn" by the clock are sent to clients. Claims, balances and users live in Redis (Upstash). The bot uses a webhook. The page polls `/api/state` every 1.5 s.
 
-Local test without Telegram: `DEV=1 node server.js`, then open `/?u=1` and `/?u=2` in two tabs.
+    public/index.html   client (mini app + web)
+    api/state.js        poll: phase, countdown, cards, claims, drawn balls
+    api/claim.js        claim / release a card (atomic, one owner per card)
+    api/result.js       per-player result + credit winnings (once)
+    api/login.js        web login link into the bot
+    api/bot.js          Telegram webhook (contact registration, login confirm)
+    api/setup.js        one-time webhook + menu-button setup
+    api/health.js       status check
+    legacy-ws-server/   previous always-on WebSocket version (Render, Railway, VPS)
 
-Prizes, bets, number range and timings are in the `C` block at the top of `server.js`. Balances are demo credits stored in `users.json` (git-ignored).
+## Setup
+1. Vercel: import this repo (Framework: Other).
+2. Project > Storage > Marketplace > Upstash Redis (free plan). Connect it to the project; it injects the REST URL and token.
+3. Environment variables: `BOT_TOKEN` (from @BotFather), `SETUP_KEY` (any long random string), and `WEBAPP_URL` (your https domain, e.g. https://keno.example.com). Optional: `BOT_USERNAME`.
+4. Redeploy, then open `https://YOUR-DOMAIN/api/setup?key=SETUP_KEY` once.
+5. Check `https://YOUR-DOMAIN/api/health` (expects `"bot":true,"redis":true`), then open the bot and send /start.
 
-## Deploy
-`server.js` is a long-running Node server (WebSockets, round timers, bot polling), so it needs a host that keeps a process running, such as Render, Railway or Fly.io. It cannot run on Vercel serverless functions.
-On Render: New > Blueprint > select this repo (uses `render.yaml`), set `BOT_TOKEN` and `WEBAPP_URL`, then check `https://YOUR-URL/health`.
-Note: `users.json` is lost on redeploys unless the host has a persistent disk. Move users and balances to a database before real use.
+Game numbers (range, prizes, bets, timings) are in `C` at the top of `api/_lib.js`. Balances are demo credits. Vercel Hobby is for non-commercial use.
