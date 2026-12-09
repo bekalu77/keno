@@ -36,6 +36,9 @@ h1{font-size:19px;margin:0}.top{display:flex;justify-content:space-between;align
 .mbox{background:var(--card);border-radius:20px;padding:22px;width:100%;max-width:380px;text-align:center}.win{font-size:34px;font-weight:800;color:var(--hit);margin:6px 0}
 .row{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line);text-align:left}
 .center{text-align:center;padding:60px 20px}
+.ov{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.6);-webkit-backdrop-filter:grayscale(1) blur(3px);backdrop-filter:grayscale(1) blur(3px);color:#fff;text-align:center}
+.ov .big{font-size:150px;font-weight:800;line-height:1;color:var(--acc);text-shadow:0 4px 24px rgba(0,0,0,.5)}
+.btn:disabled{cursor:default}
 </style></head><body><div id="app"></div>
 <script>
 var tg=window.Telegram&&Telegram.WebApp;try{tg&&(tg.ready(),tg.expand())}catch(e){}
@@ -58,15 +61,16 @@ function toast(t){var d=document.createElement('div');d.className='toast';d.text
 function handleState(j){
 if(j.error){loop=0;if(j.error==='register')S.phase='reg';else if(j.error==='session_expired'||(j.error==='no_initdata'&&!tok()&&!(tg&&tg.initData))){try{localStorage.removeItem('kt')}catch(x){}sess=null;S.phase='login'}else{S.phase='wait';S.msg=ERR[j.error]||j.error;S.retry=1}render();return}
 if(j.tok)sess=j.tok;cfg=j.cfg;
-if(j.cards){S.cards=j.cards;round=j.round;S.mk={};S.ann={};S.res=null;resDone=0;S.page=0;S.drawn=[];closeM()}
-if(j.bal!=null)S.bal=j.bal;
+if(j.cards){S.cards=j.cards;round=j.round;S.mk={};S.ann={};S.res=null;resDone=0;S.page=0;S.drawn=[];S.ready=false;closeM()}
+if(j.bal!=null)S.bal=j.bal;if(j.ready!=null)S.ready=j.ready;
 if(j.cl)S.cards.forEach(function(c){var x=j.cl[c.id];c.o=x?x[0]:0;c.bet=x?x[1]:0});
 S.endAt=Date.now()+j.left;S.total=cfg.lobbyMs;S.phase=j.phase;
 mine().forEach(function(c){if(!S.mk[c.id])S.mk[c.id]={12:1}});
 var d=j.drawn||[];for(var i=S.drawn.length;i<d.length;i++){var n=d[i];S.drawn.push(n);if(n<0)toast('⭐ STAR! Row/column prizes ×'+cfg.star);mine().forEach(function(c){if(S.auto&&n>0)am(c,n);chk(c)})}
 if(!resDone&&mine().length&&(j.phase==='result'||S.drawn.length>=cfg.draws)){resDone=1;api('/api/result?r='+round).then(function(r){if(r.error){resDone=0;return}S.res=r;S.bal=r.bal;showRes();sig='';render()})}
-var s2=[S.phase,S.drawn.length,JSON.stringify(j.cl||0),S.bal,S.auto,S.page,j.cards?1:0].join('|');if(s2!==sig){sig=s2;render()}}
-function claim(c){api('/api/claim',{round:round,card:c.id,bet:S.bet,action:c.o===1?'release':'claim'}).then(function(j){if(j.error){toast(j.error);return}S.bal=j.bal;S.cards.forEach(function(x){var v=j.cl[x.id];x.o=v?v[0]:0;x.bet=v?v[1]:0});sig='';render()})}
+var s2=[S.phase,S.drawn.length,JSON.stringify(j.cl||0),S.bal,S.ready,S.auto,S.page,j.cards?1:0].join('|');if(s2!==sig){sig=s2;render()}}
+function claim(c,act){api('/api/claim',{round:round,card:c.id,bet:S.bet,action:act||(c.o===1?'release':'claim')}).then(function(j){if(j.error){toast(j.error);return}S.bal=j.bal;S.ready=!!j.ready;S.cards.forEach(function(x){var v=j.cl[x.id];x.o=v?v[0]:0;x.bet=v?v[1]:0});sig='';render()})}
+function setReady(){api('/api/claim',{round:round,action:'ready'}).then(function(j){if(j.error){toast(j.error);return}S.bal=j.bal;S.ready=true;sig='';render()})}
 function loginStart(){api('/api/login',{}).then(function(j){if(!j.url){toast('Login unavailable');return}S.url=j.url;S.wait=1;render();if(tg&&tg.initData&&tg.openTelegramLink)tg.openTelegramLink(j.url);else window.open(j.url,'_blank');
 var tries=0;(function w(){api('/api/login?n='+j.nonce).then(function(r){if(r.token){try{localStorage.setItem('kt',r.token)}catch(x){}sess=r.token;S.wait=0;S.phase='wait';S.msg='Loading…';render();startLoop()}else if(++tries<150)setTimeout(w,2000)})})()})}
 function am(c,n){c.nums.forEach(function(x,i){if(x===n&&n>0)S.mk[c.id][i]=1})}
@@ -83,10 +87,10 @@ if(S.phase==='login'){app.innerHTML='<div class="center"><h1>⚡ Fast Keno ★</
 if(S.phase==='reg'){app.innerHTML='<div class="center"><h1>Register first</h1><p>Open the bot chat, tap <b>📱 Share contact</b>, then come back here.</p>'+(S.regTry?'<p class="mut">Not registered yet. After you share your contact the bot should reply: You are registered. If the bot stays silent, its webhook is not connected yet (open /api/setup?key=YOUR_SETUP_KEY once and check /api/health).</p>':'')+'<button class="btn go" id="rt">I have registered</button></div>';return}
 var h='<div class="top"><h1>⚡ Fast Keno ★</h1><div class="bal" id="bal">🪙 '+S.bal+'</div></div>';
 if(S.phase==='lobby'){var ps=Math.ceil(S.cards.length/20),pg=S.cards.slice(S.page*20,S.page*20+20),n=mine().length;
-h+='<div class="cdn">Choose your cards · <b id="cd">0</b>s<div class="pb"><i id="pb"></i></div><div class="mut" style="margin-top:6px">Each card can be taken by one player only. Rows &amp; columns '+cfg.payRC+'× · diagonals '+cfg.payDG+'× · ★ no line = money back · ★ + row/column ×'+cfg.star+'</div></div>'+
+h+='<div class="cdn">Choose your card · <b id="cd">0</b>s<div class="pb"><i id="pb"></i></div><div class="mut" style="margin-top:6px">Each card can be taken by one player only. Rows &amp; columns '+cfg.payRC+'× · diagonals '+cfg.payDG+'× · ★ no line = money back · ★ + row/column ×'+cfg.star+'</div></div>'+
 '<div class="chips">'+cfg.bets.map(function(b){return '<button class="chip'+(b===S.bet?' on':'')+'" data-bet="'+b+'">'+b+'</button>'}).join('')+'</div><div class="grid">';
 pg.forEach(function(c){h+='<div class="tk'+(c.o===1?' mine':c.o===2?' taken':'')+'" data-card="'+c.id+'"><div class="id"><span>Card '+(c.id+1)+'</span><span>'+(c.o===1?'✅ bet '+c.bet:c.o===2?'🔒 taken':'')+'</span></div>'+card(c)+'</div>'});
-h+='</div><div class="bar"><button class="btn" id="more">🔄 More cards ('+(S.page+1)+'/'+ps+')</button><div class="btn go" style="text-align:center">'+n+' card'+(n===1?'':'s')+' · '+n*S.bet+' 🪙</div></div>'}
+h+='</div><div class="bar"><button class="btn" id="more">🔄 More cards ('+(S.page+1)+'/'+ps+')</button>'+(S.ready?'<button class="btn go" disabled style="opacity:.6">✅ Ready</button>':n?'<button class="btn go" id="ready">Ready · '+mine()[0].bet+' 🪙</button>':'<button class="btn go" disabled style="opacity:.45">Pick a card</button>')+'</div>'+(S.ready&&n?'<div class="ov"><div style="font-size:20px;opacity:.85">Get ready!</div><div class="big" id="bigcd">0</div><div style="margin-top:10px">Card '+(mine()[0].id+1)+' · bet '+mine()[0].bet+' 🪙</div><div class="mut" style="margin-top:6px;color:#ddd">The draw starts when the countdown ends</div></div>':'')}
 else{var my=mine(),d='';
 h+='<div class="ball'+(S.drawn.length&&S.drawn[S.drawn.length-1]<0?' star':'')+'">'+(S.drawn.length?(S.drawn[S.drawn.length-1]<0?'★':pad(S.drawn[S.drawn.length-1])):'?')+'</div><div class="mut" style="text-align:center">Ball '+S.drawn.length+' of '+cfg.draws+'</div><div class="strip">';
 for(var i=0;i<cfg.draws;i++){var b=S.drawn[i];h+='<span'+(b?(b<0?' class="s"':' class="f"'):'')+'>'+(b?(b<0?'★':pad(b)):'')+'</span>'}
@@ -94,7 +98,7 @@ h+='</div><div class="ctl"><button id="auto" class="'+(S.auto?'on':'')+'">Auto-m
 if(!my.length)h+='<div class="center mut">You are watching this round. Pick cards in the next one!</div>';
 my.forEach(function(c){h+='<div class="tk mine" style="margin-bottom:10px" data-card="'+c.id+'"><div class="id"><span>Card '+(c.id+1)+'</span><span>Bet '+c.bet+'</span></div>'+card(c,S.mk[c.id],S.drawn,1)+'</div>'})}
 app.innerHTML=h;tickCd()}
-function tickCd(){var e=document.getElementById('cd');if(!e)return;var l=Math.max(0,S.endAt-Date.now());e.textContent=Math.ceil(l/1000);var p=document.getElementById('pb');p&&(p.style.width=(l/S.total*100)+'%')}
+function tickCd(){var l=Math.max(0,S.endAt-Date.now()),e=document.getElementById('cd'),g=document.getElementById('bigcd');e&&(e.textContent=Math.ceil(l/1000));g&&(g.textContent=l>0?Math.ceil(l/1000):'GO!');var p=document.getElementById('pb');p&&(p.style.width=(l/S.total*100)+'%')}
 setInterval(tickCd,200);
 function showRes(){var r=S.res,d=document.createElement('div');d.id='mw';
 d.innerHTML='<div class="modal"><div class="mbox"><h2>'+(r.rows.length?(r.win>0?'Round result':'No luck'):'Round finished')+'</h2><div class="win">'+(r.rows.length?'+'+r.win+' 🪙':(r.star?'★ drawn':''))+'</div>'+
@@ -103,7 +107,7 @@ function closeM(){var m=document.getElementById('mw');m&&m.remove()}
 document.addEventListener('click',function(e){var t=e.target;function up(s){return t.closest(s)}
 if(up('#lg'))return loginStart();
 if(up('#rt')){S.regTry=1;loop=0;S.phase='wait';S.msg='Checking…';render();return startLoop()}
-if(S.phase==='lobby'){var b=up('[data-bet]');if(b){S.bet=+b.getAttribute('data-bet');return render()}
+if(S.phase==='lobby'){if(up('#ready'))return setReady();if(S.ready)return;var b=up('[data-bet]');if(b){S.bet=+b.getAttribute('data-bet');var m0=mine()[0];if(m0&&m0.bet!==S.bet)claim(m0,'claim');else render();return}
 if(up('#more')){S.page=(S.page+1)%Math.ceil(S.cards.length/20);return render()}
 var k=up('[data-card]');if(k){var c=S.cards[+k.getAttribute('data-card')];claim(c)}}
 else if(S.phase==='draw'){if(up('#auto')){S.auto=!S.auto;if(S.auto)mine().forEach(function(c){S.drawn.forEach(function(n){am(c,n)});chk(c)});return render()}

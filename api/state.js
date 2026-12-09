@@ -10,7 +10,10 @@ module.exports = async (req, res) => {
       out.cards = Array.from({ length: L.C.cards }, (_, i) => ({ id: i, nums: L.cardNums(k.r, i) }));
       out.bal = Number(await L.R(['HGET', 'u:' + a.id, 'bal']));
     }
-    if (full || k.phase === 'lobby') out.cl = L.clMap(await L.R(['HGETALL', 'claims:' + k.r]), a.id);
+    if (full || k.phase === 'lobby') {
+      const [cl, rd] = await L.RP([['HGETALL', 'claims:' + k.r], ['HGET', 'ready:' + k.r, String(a.id)]]);
+      out.cl = L.clMap(cl, a.id); out.ready = rd === '1';
+    }
     L.ok(res, out);
   } catch (e) { console.error(e); L.fail(res, 'Server error', 500); }
 };
