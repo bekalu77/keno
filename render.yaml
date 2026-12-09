@@ -1,0 +1,14 @@
+# Render Blueprint: New > Blueprint > pick this repo. Then set the two secret values in the dashboard.
+services:
+  - type: web
+    name: fast-keno
+    runtime: node
+    plan: free            # free instances sleep when idle; use a paid plan for a live game
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: BOT_TOKEN
+        sync: false       # paste the token from @BotFather in the dashboard, never in git
+      - key: WEBAPP_URL
+        sync: false       # the public https address of this service or your custom domain
