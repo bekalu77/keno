@@ -11,7 +11,7 @@ const hm = (k, s) => crypto.createHmac('sha256', k).update(s);
 const SECRET = hm('keno-game', BOT || 'dev-only-secret').digest();
 const sign = s => hm(SECRET, s).digest('hex');
 const whSecret = () => sign('webhook');
-const base = req => (process.env.WEBAPP_URL || '').trim() || 'https://' + req.headers.host;
+const base = req => ((process.env.WEBAPP_URL || '').trim() || 'https://' + req.headers.host).replace(/\/+$/, '');   // no trailing slash
 const ok = (res, o) => res.status(200).json(o);
 const fail = (res, e, s = 401) => res.status(s).json({ error: e });
 
