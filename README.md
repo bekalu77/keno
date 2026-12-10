@@ -23,3 +23,12 @@ No server stays running. Rounds are a pure function of the clock (round = time /
 5. Check `https://YOUR-DOMAIN/api/health` (expects `"bot":true,"redis":true`), then open the bot and send /start.
 
 Game numbers (range, prizes, bets, timings) are in `C` at the top of `api/_lib.js`. Balances are demo credits. Vercel Hobby is for non-commercial use.
+
+## Bot wallet commands
+`/balance`, `/history`, `/buy`, `/sell <coins>`, `/withdraw <amount> <payout details>`, `/paysupport`, `/help` (admins also get `/pending`).
+**Demo mode is the default**: `/buy` gives free demo coins (once per 24 h) and `/sell` / `/withdraw` are switched off.
+**Real-money mode** (`REAL_MONEY=1`) only after you have the legal side sorted (licence, age/KYC checks, tax):
+- `/buy` sells coin packs for Telegram Stars (XTR; Telegram requires Stars for digital goods in bots). Each payment is credited once.
+- `/sell` turns coins into a cash balance (needs wagering of at least what was bought), `/withdraw` creates a request that an admin approves with a button after paying the user outside Telegram. Cash is held when requested and returned if rejected.
+- Env: `REAL_MONEY=1`, `ADMIN_IDS=123,456` (Telegram user ids), optional `SELL_RATE_CENTS` (default 0.8), `MIN_WITHDRAW` (default 10), `CASH_LABEL` (default USD), `SUPPORT_TEXT`.
+After deploying, open `/api/setup?key=SETUP_KEY` again so Telegram also sends payment events and the command menu is registered.

@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
       await L.RP([['HSET', rk, uid, 1], ['EXPIRE', rk, 604800]]); ready = true;
     } else if (b.action === 'release') {
       if (cl[card] === undefined || !mine.includes(String(card))) return L.fail(res, 'Not your card', 409);
-      if ((await L.R(['HDEL', key, card])) === 1) await L.R(['HINCRBY', ub, 'bal', +cl[card].split(':')[1]]);
+      if ((await L.R(['HDEL', key, card])) === 1) await L.RP([['HINCRBY', ub, 'bal', +cl[card].split(':')[1]], ['HINCRBY', ub, 'wag', -cl[card].split(':')[1]]]);
     } else {
       if (card < 0 || card >= L.C.cards) return L.fail(res, 'Bad card', 400);
       if (!L.C.bets.includes(bet)) return L.fail(res, 'Bad bet', 400);
@@ -24,11 +24,11 @@ module.exports = async (req, res) => {
       const old = own ? card : swap ? +mine[0] : null, oldBet = old !== null ? +cl[old].split(':')[1] : 0;
       const bal = Number(await L.R(['HGET', ub, 'bal']));
       if (bal + oldBet < bet) return L.fail(res, 'Not enough credits', 409);
-      if (own) { if (oldBet !== bet) { await L.R(['HSET', key, card, uid + ':' + bet]); await L.R(['HINCRBY', ub, 'bal', oldBet - bet]); } }   // change bet
+      if (own) { if (oldBet !== bet) { await L.R(['HSET', key, card, uid + ':' + bet]); await L.RP([['HINCRBY', ub, 'bal', oldBet - bet], ['HINCRBY', ub, 'wag', bet - oldBet]]); } }   // change bet
       else {
         if ((await L.R(['HSETNX', key, card, uid + ':' + bet])) !== 1) return L.fail(res, 'Card already taken', 409);
         if (old !== null) await L.R(['HDEL', key, old]);                      // swap: old card goes back to the pool
-        await L.R(['HINCRBY', ub, 'bal', oldBet - bet]);
+        await L.RP([['HINCRBY', ub, 'bal', oldBet - bet], ['HINCRBY', ub, 'wag', bet - oldBet]]);   // wag = total staked (needed before cash-out)
         await L.RP([['EXPIRE', key, 604800], ['SADD', 'pend:' + uid, k.r]]);
       }
     }

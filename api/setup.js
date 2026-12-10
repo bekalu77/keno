@@ -8,7 +8,8 @@ module.exports = async (req, res) => {
     return res.status(200).json({ url: w.url, pending: w.pending_update_count, lastError: w.last_error_message || null, lastErrorAt: w.last_error_date ? new Date(w.last_error_date * 1000).toISOString() : null });
   }
   const base = L.base(req);
-  const a = await L.tg('setWebhook', { url: base + '/api/bot', secret_token: L.whSecret(), allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
+  const a = await L.tg('setWebhook', { url: base + '/api/bot', secret_token: L.whSecret(), allowed_updates: ['message', 'callback_query', 'pre_checkout_query'], drop_pending_updates: true });
+  const cm = await L.tg('setMyCommands', { commands: [['balance', 'Your coins and cash'], ['history', 'Recent wallet activity'], ['buy', 'Buy coins'], ['sell', 'Sell coins for cash balance'], ['withdraw', 'Request a payout'], ['paysupport', 'Payment help'], ['help', 'All commands']].map(([command, description]) => ({ command, description })) });
   const b = await L.tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Play', web_app: { url: base } } });
-  res.status(200).json({ webhook: a.ok, menuButton: b.ok, url: base, note: a.description || b.description || 'done' });
+  res.status(200).json({ webhook: a.ok, menuButton: b.ok, commands: cm.ok, url: base, note: a.description || b.description || 'done' });
 };
