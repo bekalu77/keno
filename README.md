@@ -24,11 +24,11 @@ No server stays running. Rounds are a pure function of the clock (round = time /
 
 Game numbers (range, prizes, bets, timings) are in `C` at the top of `api/_lib.js`. Balances are demo credits. Vercel Hobby is for non-commercial use.
 
-## Bot wallet commands
-`/balance`, `/history`, `/buy`, `/sell <coins>`, `/withdraw <amount> <payout details>`, `/paysupport`, `/help` (admins also get `/pending`).
-**Demo mode is the default**: `/buy` gives free demo coins (once per 24 h) and `/sell` / `/withdraw` are switched off.
-**Real-money mode** (`REAL_MONEY=1`) only after you have the legal side sorted (licence, age/KYC checks, tax):
-- `/buy` sells coin packs for Telegram Stars (XTR; Telegram requires Stars for digital goods in bots). Each payment is credited once.
-- `/sell` turns coins into a cash balance (needs wagering of at least what was bought), `/withdraw` creates a request that an admin approves with a button after paying the user outside Telegram. Cash is held when requested and returned if rejected.
-- Env: `REAL_MONEY=1`, `ADMIN_IDS=123,456` (Telegram user ids), optional `SELL_RATE_CENTS` (default 0.8), `MIN_WITHDRAW` (default 10), `CASH_LABEL` (default USD), `SUPPORT_TEXT`.
-After deploying, open `/api/setup?key=SETUP_KEY` again so Telegram also sends payment events and the command menu is registered.
+## Bot wallet commands (real-money wording and rules by default; `DEMO=1` for play-money testing)
+Players: `/help` (how to play, exchange rates, deposit and withdraw steps, support contact), `/balance`, `/history`, `/deposit` (or `/buy`), `/sell <coins>`, `/withdraw <amount> <how to pay you>`, `/rates`, `/id`, `/paysupport`.
+Admins (`ADMIN_IDS`): `/credit <user_id> <coins>` confirms a deposit, `/pending` lists withdrawals; withdrawals also arrive with Paid / Reject buttons.
+- New registrations get 100 coins (`C.start` in `api/_lib.js`). Selling needs at least one deposit and play-through of deposits plus the welcome bonus.
+- Deposits: the player sends their ID and the amount to the contact (`CONTACT`, default @beky_t), who confirms with `/credit`. Optional Telegram Stars packs with `STARS=1`.
+- Withdrawals: `/sell` turns coins into a cash balance, `/withdraw` holds that cash and asks an admin to pay the user outside Telegram; rejecting returns the cash.
+- Env: `ADMIN_IDS` (numeric Telegram ids; each admin must have started the bot), `CASH_LABEL` (ETB), `COIN_BUY` (1), `COIN_SELL` (0.8), `MIN_DEPOSIT` (50), `MIN_WITHDRAW` (100), `CONTACT`, `SUPPORT_TEXT`, `DEMO`, `STARS`.
+After changing the code, open `/api/setup?key=SETUP_KEY` once so the command menu and payment events are registered.

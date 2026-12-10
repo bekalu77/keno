@@ -5,7 +5,7 @@ const RURL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const RTOK = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const DEV = process.env.DEV === '1';
 const C = { lobbyMs: 20000, drawMs: 1200, draws: 20, resultMs: 7000, maxNum: 60, cards: 60, maxCards: 1,
-  bets: [1, 5, 10, 25, 100], payRC: 10, payDG: 5, star: 2, refund: 1, start: 1000 };
+  bets: [1, 5, 10, 25, 100], payRC: 10, payDG: 5, star: 2, refund: 1, start: 100 };   // welcome coins for a new registration
 const EPOCH = Date.UTC(2026, 0, 1);
 const hm = (k, s) => crypto.createHmac('sha256', k).update(s);
 const SECRET = hm('keno-game', BOT || 'dev-only-secret').digest();

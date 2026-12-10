@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
   }
   const base = L.base(req);
   const a = await L.tg('setWebhook', { url: base + '/api/bot', secret_token: L.whSecret(), allowed_updates: ['message', 'callback_query', 'pre_checkout_query'], drop_pending_updates: true });
-  const cm = await L.tg('setMyCommands', { commands: [['balance', 'Your coins and cash'], ['history', 'Recent wallet activity'], ['buy', 'Buy coins'], ['sell', 'Sell coins for cash balance'], ['withdraw', 'Request a payout'], ['paysupport', 'Payment help'], ['help', 'All commands']].map(([command, description]) => ({ command, description })) });
+  const cm = await L.tg('setMyCommands', { commands: [['help', 'Rates, deposit, withdraw and all commands'], ['balance', 'Your coins and cash'], ['deposit', 'How to add coins'], ['sell', 'Sell coins for cash balance'], ['withdraw', 'Request a payout'], ['history', 'Recent wallet activity'], ['rates', 'Exchange rates'], ['id', 'Your Telegram ID'], ['paysupport', 'Payment help']].map(([command, description]) => ({ command, description })) });
   const b = await L.tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Play', web_app: { url: base } } });
   res.status(200).json({ webhook: a.ok, menuButton: b.ok, commands: cm.ok, url: base, note: a.description || b.description || 'done' });
 };
