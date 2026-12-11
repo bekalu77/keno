@@ -43,7 +43,7 @@ h1{font-size:19px;margin:0}.top{display:flex;justify-content:space-between;align
 </style></head><body><div id="app"></div>
 <script>
 var tg=window.Telegram&&Telegram.WebApp;try{tg&&(tg.ready(),tg.expand())}catch(e){}
-var ws,cfg,S={cards:[],phase:'wait',endAt:0,total:1,bal:0,bet:5,page:0,drawn:[],mk:{},auto:false,ann:{},res:null,msg:tr('conn')};
+var ws,cfg,S={cards:[],phase:'wait',endAt:0,total:1,bal:0,bet:5,page:0,drawn:[],mk:{},auto:false,ann:{},res:null,msg:'Connecting…'};
 var app=document.getElementById('app'),pad=function(n){return n<10?'0'+n:''+n};
 var API='';  // leave empty: the page and /api live on the same Vercel domain
 var ERR={no_token:'The server has no BOT_TOKEN configured.',no_initdata:'Open the game from the bot\'s Play button, or log in below.',bad_signature:'Telegram login check failed. BOT_TOKEN must be the token of the bot that opened this app.',expired:'Login data expired. Close and reopen the app.'};
