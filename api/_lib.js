@@ -4,7 +4,7 @@ const BOT = (process.env.BOT_TOKEN || '').trim();
 const RURL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const RTOK = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const DEV = process.env.DEV === '1';
-const C = { lobbyMs: 20000, drawMs: 1200, draws: 20, checkMs: 4000, resultMs: 7000, maxNum: 99, cards: 60, maxCards: 1,
+const C = { lobbyMs: 10000, drawMs: 1200, draws: 20, checkMs: 4000, resultMs: 7000, maxNum: 99, cards: 60, maxCards: 1,
   bets: [1, 5, 10, 25, 100], payOuter: 10, payCenter: 5, payDiag: 5, payFun: 2, star: 2, refund: 1, starEvery: 50,
   start: 100 };   // start = welcome coins for a new registration   // welcome coins for a new registration
 const EPOCH = Date.UTC(2026, 0, 1);
