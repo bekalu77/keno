@@ -49,9 +49,10 @@ var API='';  // leave empty: the page and /api live on the same Vercel domain
 var ERR={no_token:'The server has no BOT_TOKEN configured.',no_initdata:'Open the game from the bot\'s Play button, or log in below.',bad_signature:'Telegram login check failed. BOT_TOKEN must be the token of the bot that opened this app.',expired:'Login data expired. Close and reopen the app.'};
 var sess=null,loop=0,round=-1,resDone=0,sig='';
 var lang=localStorage.getItem('kl')||'am';
-var T={en:{title:'⚡ Fast Keno ★',conn:'Connecting…',login:'Log in with Telegram',open:'Open Telegram',wait:'Waiting for you in the bot…',wait2:'Tap <b>Start</b> in the chat (share your contact the first time), then tap <b>Yes, log me in</b> and come back here.',reg:'Register first',reg1:'Open the bot chat, tap <b>📱 Share contact</b>, then come back here.',reg2:'Not registered yet. After you share your contact the bot should reply: You are registered. If the bot stays silent, its webhook is not connected yet.',regBtn:'I have registered',choose:'Choose your card',secs:'s',pick:'Pick one card. Each card can be taken by one player only.',more:'More cards',ready:'Ready ·',pickCard:'Pick a card',getReady:'Get ready!',go:'GO!',card:'Card',bet:'bet',watching:'You are watching this round. Pick cards in the next one!',fun:'🎁 Fun match',result:'Round result',noluck:'No luck',finished:'Round finished',next:'Next round starts in a few seconds…',star:'⭐ STAR!',line:'🎉 Line!',auto:'Auto-mark',checking:'🔍 Checking results…',ball:'Ball',of:'of',taken:'taken',lang:'Language',eng:'English',amh:'አማርኛ'},am:{title:'⚡ Fast Keno ★',conn:'ይገኛል…',login:'በ Telegram ይግባክ',open:'Telegram- ን ክልሉ',wait:'ይጠበቅላለህ…',wait2:'በቆርጦ ውስጥ <b>ጀምር</b> ያጠቅሙ (ከመጀመሪያው ጊዜ የተቆጠሩትን አጋራ ያክሉ), ቀላሉ <b>እርዳታ, ይቀላቀሉኝ</b> እና መግቢያ.',reg:'ይመዝገቡ',reg1:'በቆርጦ ኡቡ ውስጥ ያድግቡ <b>📱 የስልክ ቁልግትን ንገረጡ</b>, ቀላሉ መግቢያ.',reg2:'አልተመዝገቡም፣ በተቀጠሩ ጊዜ ቦቱ ይለዋል: "አትመዝገቡም." ቦቱ የደቀውን ቀን የበረከት ተርጓቢያ የሌለው.',regBtn:'መመዝገብ አድርጌ',choose:'ክርድዎን ይምረጡ',secs:'ሰከንዎች',pick:'አንድ ክርድ ይምረጡ. ክርድ አንድም ብቻ ይቀረባል።',more:'ተጨማሪ ክርዶች',ready:'ተሸከም ·',pickCard:'ክርድ ይምረጡ',getReady:'ደስተኞህ!',go:'ይጀምኩ!',card:'ክርድ',bet:'ቤት',watching:'ይጎብኛል፣ ቀላሉ ክርድ ይምረጡ!',fun:'🎁 ተጠቃሚ',result:'የጊዜ ውጤት',noluck:'አይነትም',finished:'የጊዜ ድርሻ',next:'ቀዳማው ጊዜ በገና ሰከኖች ይጀምላል…',star:'⭐ ንግድ!',line:'🎉 መስኮት!',auto:'በአቶማትክ ይድጋፍ',checking:'🔍 ውጤቶች ይገማርቅ…',ball:'ቦል',of:'ከ',taken:'ተቀረባል',lang:'ቋንቋ',eng:'English',amh:'አማርኛ'}};
-function tr(k){var d=T[lang]||T.en;return d[k]||T.en[k]||k}
-function toggleLang(){lang=lang==='am'?'en':'am';try{localStorage.setItem('kl',lang)}catch(e){}sig='';render()}
+var LANG={};
+function loadLang(){return fetch('lang/'+lang+'.json').then(function(r){if(!r.ok)return fetch('lang/en.json');return r.json()}).then(function(j){LANG=j||{};return j}).catch(function(){LANG={}})}
+function tr(k){var d=LANG||{};return d[k]||k}
+function toggleLang(){lang=lang==='am'?'en':'am';try{localStorage.setItem('kl',lang)}catch(e){}loadLang().then(function(){sig='';render()})}
 function tok(){try{return localStorage.getItem('kt')}catch(e){return null}}
 function api(path,body){var h={'content-type':'application/json'},q=new URLSearchParams(location.search).get('u'),t=sess||(tg&&tg.initData?null:tok());
 if(q)h.authorization='dev '+q+':Guest';else if(t)h.authorization='Bearer '+t;else if(tg&&tg.initData)h.authorization='tma '+tg.initData;
@@ -82,7 +83,7 @@ function am(c,n){c.nums.forEach(function(x,i){if(x===n&&n>0)S.mk[c.id][i]=1})}
 function chk(c){var d=done(S.mk[c.id]).d;Object.keys(d).forEach(function(n){var k=c.id+'-'+n;if(!S.ann[k]){S.ann[k]=1;toast(tr('line')+' +'+c.bet*cfg.linePay[n])}})}
 function badge(n,ls,pre){var st=star()&&LINES[n].rc;return '<span class="mb'+(ls.d[n]?' dn':st?' st':'')+'">'+(pre||'')+(cfg.linePay[n]*(st?cfg.star:1))+'×</span>'}
 function funHit(c){var dr=S.drawn,any=false;for(var n=0;n<LINES.length;n++){var real=0,need=0;LINES[n].c.forEach(function(i){if(c.nums[i]!==0){need++;if(dr.indexOf(c.nums[i])>=0)real++}});if(real===need)return false;if(real>=3)any=true}return any}
-function LEG(){return (lang==='am'?'Prizes: ስህተቶች '+cfg.linePay[0]+'× (መካከል '+cfg.linePay[2]+'×) · የተመራዎች '+cfg.linePay[10]+'× · 🎁 fun match (3–4 ቁግሎች በሜንት) '+cfg.payFun+'× · ⭐ round: row/column ×'+cfg.star+', የቆረጥ የገለጹ ገቢ':'Prizes: rows &amp; columns '+cfg.linePay[0]+'× (middle '+cfg.linePay[2]+'×) · diagonals '+cfg.linePay[10]+'× · 🎁 fun match (3–4 numbers in a line) '+cfg.payFun+'× · ⭐ round: row/column ×'+cfg.star+', no win = money back')}
+function LEG(){var s=tr('leg');return s.replace(/\{0\}/g,cfg.linePay[0]).replace(/\{1\}/g,cfg.linePay[2]).replace(/\{2\}/g,cfg.linePay[10]).replace(/\{3\}/g,cfg.payFun).replace(/\{4\}/g,cfg.star)}
 function card(c,mk,dr,big,aw){var ls=done(mk||{12:1}),h='<div class="cd'+(big?' big':'')+(aw?' aw':'')+'">';
 if(aw){for(var q=0;q<5;q++)h+='<div></div>';h+='<div>'+badge(11,ls,'↙')+'</div>'}
 for(var r=0;r<5;r++){for(var k=0;k<5;k++){var i=r*5+k,n=c.nums[i],cl='c';
@@ -121,5 +122,5 @@ if(up('#more')){S.page=(S.page+1)%Math.ceil(S.cards.length/20);return render()}
 var k=up('[data-card]');if(k){var c=S.cards[+k.getAttribute('data-card')];claim(c)}}
 else if(S.phase==='draw'){if(up('#auto')){S.auto=!S.auto;if(S.auto)mine().forEach(function(c){S.drawn.forEach(function(n){am(c,n)});chk(c)});return render()}
 var cell=up('.c.hit'),kk=up('[data-card]');if(cell&&kk){var cd=S.cards[+kk.getAttribute('data-card')];S.mk[cd.id][+cell.getAttribute('data-i')]=1;chk(cd);render()}}});
-render();startLoop();
+loadLang().then(function(){render();startLoop();})
 </script></body></html>
