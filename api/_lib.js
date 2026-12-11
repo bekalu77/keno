@@ -4,8 +4,9 @@ const BOT = (process.env.BOT_TOKEN || '').trim();
 const RURL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
 const RTOK = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 const DEV = process.env.DEV === '1';
-const C = { lobbyMs: 20000, drawMs: 1200, draws: 20, resultMs: 7000, maxNum: 60, cards: 60, maxCards: 1,
-  bets: [1, 5, 10, 25, 100], payRC: 10, payDG: 5, star: 2, refund: 1, start: 100 };   // welcome coins for a new registration
+const C = { lobbyMs: 20000, drawMs: 1200, draws: 20, checkMs: 4000, resultMs: 7000, maxNum: 99, cards: 60, maxCards: 1,
+  bets: [1, 5, 10, 25, 100], payOuter: 10, payCenter: 5, payDiag: 5, payFun: 2, star: 2, refund: 1, starEvery: 50,
+  start: 100 };   // start = welcome coins for a new registration   // welcome coins for a new registration
 const EPOCH = Date.UTC(2026, 0, 1);
 const hm = (k, s) => crypto.createHmac('sha256', k).update(s);
 const SECRET = hm('keno-game', BOT || 'dev-only-secret').digest();
@@ -30,9 +31,9 @@ const tg = (m, b) => fetch(`https://api.telegram.org/bot${BOT}/${m}`, { method: 
 
 // ---- Rounds are a pure function of the clock: no timers, no server memory
 const clock = (now = Date.now()) => {
-  const period = C.lobbyMs + C.draws * C.drawMs + C.resultMs, n = now - EPOCH, r = Math.floor(n / period), off = n - r * period;
-  const dEnd = C.lobbyMs + C.draws * C.drawMs; let phase = 'lobby', left = C.lobbyMs - off;
-  if (off >= dEnd) { phase = 'result'; left = period - off; } else if (off >= C.lobbyMs) { phase = 'draw'; left = dEnd - off; }
+  const dEnd = C.lobbyMs + C.draws * C.drawMs, cEnd = dEnd + C.checkMs, period = cEnd + C.resultMs, n = now - EPOCH, r = Math.floor(n / period), off = n - r * period;
+  const phase = off < C.lobbyMs ? 'lobby' : off < dEnd ? 'draw' : off < cEnd ? 'check' : 'result';   // 'check' = a few seconds to process the result after the last ball
+  const left = phase === 'lobby' ? C.lobbyMs - off : phase === 'draw' ? dEnd - off : phase === 'check' ? cEnd - off : period - off;
   return { r, off, period, phase, left, shown: phase === 'lobby' ? 0 : Math.min(C.draws, Math.floor((off - C.lobbyMs) / C.drawMs)) };
 };
 // Cards and draw order are derived from a secret + round number. Only balls already "drawn" by the clock are ever sent out.
@@ -43,16 +44,27 @@ function prng(seed) {
 const shuf = (a, rnd) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pool = () => Array.from({ length: C.maxNum }, (_, i) => i + 1);
 const cardNums = (r, i) => { const n = shuf(pool(), prng(`card:${r}:${i}`)).slice(0, 24); n.splice(12, 0, 0); return n; };
-const drawOrder = r => shuf([...pool(), -1], prng('draw:' + r)).slice(0, C.draws);   // -1 is the star ball
-const LINES = [];
-for (let k = 0; k < 5; k++) LINES.push({ t: 'rc', c: [0, 1, 2, 3, 4].map(x => k * 5 + x) });
-for (let k = 0; k < 5; k++) LINES.push({ t: 'rc', c: [0, 1, 2, 3, 4].map(x => x * 5 + k) });
-LINES.push({ t: 'dg', c: [0, 6, 12, 18, 24] }, { t: 'dg', c: [4, 8, 12, 16, 20] });
+// The star ball appears in exactly one round out of every `starEvery` rounds (a random one in each block), and in no other round.
+const starRound = r => { const b = Math.floor(r / C.starEvery); return b * C.starEvery + prng('star:' + b)(C.starEvery); };
+function drawOrder(r) {
+  const rnd = prng('draw:' + r), nums = shuf(pool(), rnd);
+  if (starRound(r) !== r) return nums.slice(0, C.draws);
+  const a = nums.slice(0, C.draws - 1); a.splice(rnd(C.draws), 0, -1); return a;   // -1 is the star ball
+}
+const LINES = [];   // rows 0-4, columns 5-9, diagonals 10-11. Lines through the free centre need only 4 numbers and pay less.
+for (let k = 0; k < 5; k++) LINES.push({ t: 'rc', pay: k === 2 ? C.payCenter : C.payOuter, c: [0, 1, 2, 3, 4].map(x => k * 5 + x) });
+for (let k = 0; k < 5; k++) LINES.push({ t: 'rc', pay: k === 2 ? C.payCenter : C.payOuter, c: [0, 1, 2, 3, 4].map(x => x * 5 + k) });
+LINES.push({ t: 'dg', pay: C.payDiag, c: [0, 6, 12, 18, 24] }, { t: 'dg', pay: C.payDiag, c: [4, 8, 12, 16, 20] });
+const LINE_PAY = LINES.map(l => l.pay);
 function prize(nums, drawn, bet) {
-  const star = drawn.includes(-1), m = nums.map(n => n === 0 || drawn.includes(n)); let rc = 0, dg = 0;
-  for (const L of LINES) if (L.c.every(i => m[i])) L.t === 'rc' ? rc++ : dg++;
-  let win = rc * bet * C.payRC * (star ? C.star : 1) + dg * bet * C.payDG, note = rc + dg ? `${rc + dg} line(s)` : 'no lines';
-  if (!rc && !dg && star) { win += bet * C.refund; note = '★ money back'; }
+  const star = drawn.includes(-1); let win = 0, lines = 0, fun = false;
+  for (const L of LINES) {
+    const real = L.c.filter(i => nums[i] !== 0 && drawn.includes(nums[i])).length, need = L.c.filter(i => nums[i] !== 0).length;
+    if (real === need) { lines++; win += bet * L.pay * (star && L.t === 'rc' ? C.star : 1); } else if (real >= 3) fun = true;
+  }
+  let note = lines ? `${lines} line(s)` : 'no lines';
+  if (!lines && fun) { win = bet * C.payFun; note = '🎁 fun match'; }                    // 3 or 4 numbers in a line, no complete line
+  if (!win && star) { win = bet * C.refund; note = '★ money back'; }
   return { win, note };
 }
 async function rowsFor(r, uid) {
@@ -103,4 +115,4 @@ async function auth(req) {
   }
   return { e: BOT || DEV ? 'no_initdata' : 'no_token' };
 }
-module.exports = { BOT, DEV, C, R, RP, pairs, clMap, tg, clock, cardNums, drawOrder, prize, rowsFor, settleUser, auth, mkTok, readTok, whSecret, base, ok, fail };
+module.exports = { BOT, DEV, C, LINE_PAY, starRound, R, RP, pairs, clMap, tg, clock, cardNums, drawOrder, prize, rowsFor, settleUser, auth, mkTok, readTok, whSecret, base, ok, fail };

@@ -39,6 +39,7 @@ h1{font-size:19px;margin:0}.top{display:flex;justify-content:space-between;align
 .ov{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.6);-webkit-backdrop-filter:grayscale(1) blur(3px);backdrop-filter:grayscale(1) blur(3px);color:#fff;text-align:center}
 .ov .big{font-size:150px;font-weight:800;line-height:1;color:var(--acc);text-shadow:0 4px 24px rgba(0,0,0,.5)}
 .btn:disabled{cursor:default}
+.cd:not(.aw){grid-template-columns:repeat(5,1fr)}
 </style></head><body><div id="app"></div>
 <script>
 var tg=window.Telegram&&Telegram.WebApp;try{tg&&(tg.ready(),tg.expand())}catch(e){}
@@ -67,36 +68,40 @@ if(j.cl)S.cards.forEach(function(c){var x=j.cl[c.id];c.o=x?x[0]:0;c.bet=x?x[1]:0
 S.endAt=Date.now()+j.left;S.total=cfg.lobbyMs;S.phase=j.phase;
 mine().forEach(function(c){if(!S.mk[c.id])S.mk[c.id]={12:1}});
 var d=j.drawn||[];for(var i=S.drawn.length;i<d.length;i++){var n=d[i];S.drawn.push(n);if(n<0)toast('⭐ STAR! Row/column prizes ×'+cfg.star);mine().forEach(function(c){if(S.auto&&n>0)am(c,n);chk(c)})}
-if(!resDone&&mine().length&&(j.phase==='result'||S.drawn.length>=cfg.draws)){resDone=1;api('/api/result?r='+round).then(function(r){if(r.error){resDone=0;return}S.res=r;S.bal=r.bal;showRes();sig='';render()})}
+if(!resDone&&mine().length&&j.phase==='result'){resDone=1;api('/api/result?r='+round).then(function(r){if(r.error){resDone=0;return}S.res=r;S.bal=r.bal;showRes();sig='';render()})}
 var s2=[S.phase,S.drawn.length,JSON.stringify(j.cl||0),S.bal,S.ready,S.auto,S.page,j.cards?1:0].join('|');if(s2!==sig){sig=s2;render()}}
 function claim(c,act){api('/api/claim',{round:round,card:c.id,bet:S.bet,action:act||(c.o===1?'release':'claim')}).then(function(j){if(j.error){toast(j.error);return}S.bal=j.bal;S.ready=!!j.ready;S.cards.forEach(function(x){var v=j.cl[x.id];x.o=v?v[0]:0;x.bet=v?v[1]:0});sig='';render()})}
 function setReady(){api('/api/claim',{round:round,action:'ready'}).then(function(j){if(j.error){toast(j.error);return}S.bal=j.bal;S.ready=true;sig='';render()})}
 function loginStart(){api('/api/login',{}).then(function(j){if(!j.url){toast('Login unavailable');return}S.url=j.url;S.wait=1;render();if(tg&&tg.initData&&tg.openTelegramLink)tg.openTelegramLink(j.url);else window.open(j.url,'_blank');
 var tries=0;(function w(){api('/api/login?n='+j.nonce).then(function(r){if(r.token){try{localStorage.setItem('kt',r.token)}catch(x){}sess=r.token;S.wait=0;S.phase='wait';S.msg='Loading…';render();startLoop()}else if(++tries<150)setTimeout(w,2000)})})()})}
 function am(c,n){c.nums.forEach(function(x,i){if(x===n&&n>0)S.mk[c.id][i]=1})}
-function chk(c){var d=done(S.mk[c.id]).d;Object.keys(d).forEach(function(n){var k=c.id+'-'+n;if(!S.ann[k]){S.ann[k]=1;toast('🎉 Line! +'+c.bet*(LINES[n].rc?cfg.payRC:cfg.payDG))}})}
-function badge(n,ls){var st=star()&&LINES[n].rc;return '<span class="mb'+(ls.d[n]?' dn':st?' st':'')+'">'+(cfg.payRC*(st?cfg.star:1))+'×</span>'}
-function card(c,mk,dr,big){var ls=done(mk||{12:1}),h='<div class="cd'+(big?' big':'')+'">';
+function chk(c){var d=done(S.mk[c.id]).d;Object.keys(d).forEach(function(n){var k=c.id+'-'+n;if(!S.ann[k]){S.ann[k]=1;toast('🎉 Line! +'+c.bet*cfg.linePay[n])}})}
+function badge(n,ls,pre){var st=star()&&LINES[n].rc;return '<span class="mb'+(ls.d[n]?' dn':st?' st':'')+'">'+(pre||'')+(cfg.linePay[n]*(st?cfg.star:1))+'×</span>'}
+function funHit(c){var dr=S.drawn,any=false;for(var n=0;n<LINES.length;n++){var real=0,need=0;LINES[n].c.forEach(function(i){if(c.nums[i]!==0){need++;if(dr.indexOf(c.nums[i])>=0)real++}});if(real===need)return false;if(real>=3)any=true}return any}
+function LEG(){return 'Prizes: rows &amp; columns '+cfg.linePay[0]+'× (middle '+cfg.linePay[2]+'×) · diagonals '+cfg.linePay[10]+'× · 🎁 fun match (3–4 numbers in a line) '+cfg.payFun+'× · ⭐ round: row/column ×'+cfg.star+', no win = money back'}
+function card(c,mk,dr,big,aw){var ls=done(mk||{12:1}),h='<div class="cd'+(big?' big':'')+(aw?' aw':'')+'">';
+if(aw){for(var q=0;q<5;q++)h+='<div></div>';h+='<div>'+badge(11,ls,'↙')+'</div>'}
 for(var r=0;r<5;r++){for(var k=0;k<5;k++){var i=r*5+k,n=c.nums[i],cl='c';
 if(n===0)cl+=' free';else if(dr&&dr.indexOf(n)>=0)cl+=mk[i]?' mk':' hit';if(ls.cells[i]&&n)cl+=' ln';
-h+='<div class="'+cl+'" data-i="'+i+'">'+(n===0?'★':pad(n))+'</div>'}h+='<div>'+badge(r,ls)+'</div>'}
-for(k=0;k<5;k++)h+='<div>'+badge(5+k,ls)+'</div>';return h+'<div></div></div>'}
+h+='<div class="'+cl+'" data-i="'+i+'">'+(n===0?'★':pad(n))+'</div>'}if(aw)h+='<div>'+badge(r,ls)+'</div>'}
+if(aw){for(k=0;k<5;k++)h+='<div>'+badge(5+k,ls)+'</div>';h+='<div>'+badge(10,ls,'↖')+'</div>'}
+return h+'</div>'}
 function render(){
 if(S.phase==='wait'){app.innerHTML='<div class="center">'+S.msg+(S.retry?'<p><button class="btn go" id="lg">Log in with Telegram</button></p>':'')+'</div>';return}
 if(S.phase==='login'){app.innerHTML='<div class="center"><h1>⚡ Fast Keno ★</h1><p>Sign in with Telegram to play.</p><button class="btn go" id="lg">Log in with Telegram</button>'+(S.wait?(S.url?'<p><a class="btn go" href="'+S.url+'" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">Open Telegram</a></p>':'')+'<p class="mut">Waiting for you in the bot…<br>Tap <b>Start</b> in the chat (share your contact the first time), then tap <b>Yes, log me in</b> and come back here.</p>':'')+'</div>';return}
 if(S.phase==='reg'){app.innerHTML='<div class="center"><h1>Register first</h1><p>Open the bot chat, tap <b>📱 Share contact</b>, then come back here.</p>'+(S.regTry?'<p class="mut">Not registered yet. After you share your contact the bot should reply: You are registered. If the bot stays silent, its webhook is not connected yet (open /api/setup?key=YOUR_SETUP_KEY once and check /api/health).</p>':'')+'<button class="btn go" id="rt">I have registered</button></div>';return}
 var h='<div class="top"><h1>⚡ Fast Keno ★</h1><div class="bal" id="bal">🪙 '+S.bal+'</div></div>';
 if(S.phase==='lobby'){var ps=Math.ceil(S.cards.length/20),pg=S.cards.slice(S.page*20,S.page*20+20),n=mine().length;
-h+='<div class="cdn">Choose your card · <b id="cd">0</b>s<div class="pb"><i id="pb"></i></div><div class="mut" style="margin-top:6px">Each card can be taken by one player only. Rows &amp; columns '+cfg.payRC+'× · diagonals '+cfg.payDG+'× · ★ no line = money back · ★ + row/column ×'+cfg.star+'</div></div>'+
+h+='<div class="cdn">Choose your card · <b id="cd">0</b>s<div class="pb"><i id="pb"></i></div><div class="mut" style="margin-top:6px">Pick one card. Each card can be taken by one player only.</div></div>'+
 '<div class="chips">'+cfg.bets.map(function(b){return '<button class="chip'+(b===S.bet?' on':'')+'" data-bet="'+b+'">'+b+'</button>'}).join('')+'</div><div class="grid">';
 pg.forEach(function(c){h+='<div class="tk'+(c.o===1?' mine':c.o===2?' taken':'')+'" data-card="'+c.id+'"><div class="id"><span>Card '+(c.id+1)+'</span><span>'+(c.o===1?'✅ bet '+c.bet:c.o===2?'🔒 taken':'')+'</span></div>'+card(c)+'</div>'});
 h+='</div><div class="bar"><button class="btn" id="more">🔄 More cards ('+(S.page+1)+'/'+ps+')</button>'+(S.ready?'<button class="btn go" disabled style="opacity:.6">✅ Ready</button>':n?'<button class="btn go" id="ready">Ready · '+mine()[0].bet+' 🪙</button>':'<button class="btn go" disabled style="opacity:.45">Pick a card</button>')+'</div>'+(S.ready&&n?'<div class="ov"><div style="font-size:20px;opacity:.85">Get ready!</div><div class="big" id="bigcd">0</div><div style="margin-top:10px">Card '+(mine()[0].id+1)+' · bet '+mine()[0].bet+' 🪙</div><div class="mut" style="margin-top:6px;color:#ddd">The draw starts when the countdown ends</div></div>':'')}
 else{var my=mine(),d='';
-h+='<div class="ball'+(S.drawn.length&&S.drawn[S.drawn.length-1]<0?' star':'')+'">'+(S.drawn.length?(S.drawn[S.drawn.length-1]<0?'★':pad(S.drawn[S.drawn.length-1])):'?')+'</div><div class="mut" style="text-align:center">Ball '+S.drawn.length+' of '+cfg.draws+'</div><div class="strip">';
+h+='<div class="ball'+(S.drawn.length&&S.drawn[S.drawn.length-1]<0?' star':'')+'">'+(S.drawn.length?(S.drawn[S.drawn.length-1]<0?'★':pad(S.drawn[S.drawn.length-1])):'?')+'</div><div class="mut" style="text-align:center">'+(S.phase==='check'?'🔍 Checking results…':'Ball '+S.drawn.length+' of '+cfg.draws)+'</div><div class="strip">';
 for(var i=0;i<cfg.draws;i++){var b=S.drawn[i];h+='<span'+(b?(b<0?' class="s"':' class="f"'):'')+'>'+(b?(b<0?'★':pad(b)):'')+'</span>'}
-h+='</div><div class="ctl"><button id="auto" class="'+(S.auto?'on':'')+'">Auto-mark</button></div>';
+h+='</div><div class="mut" style="text-align:center;margin:4px 0">'+LEG()+'</div><div class="ctl"><button id="auto" class="'+(S.auto?'on':'')+'">Auto-mark</button></div>';
 if(!my.length)h+='<div class="center mut">You are watching this round. Pick cards in the next one!</div>';
-my.forEach(function(c){h+='<div class="tk mine" style="margin-bottom:10px" data-card="'+c.id+'"><div class="id"><span>Card '+(c.id+1)+'</span><span>Bet '+c.bet+'</span></div>'+card(c,S.mk[c.id],S.drawn,1)+'</div>'})}
+my.forEach(function(c){h+='<div class="tk mine" style="margin-bottom:10px" data-card="'+c.id+'"><div class="id"><span>Card '+(c.id+1)+'</span><span>Bet '+c.bet+(funHit(c)?' · 🎁 Fun match '+cfg.payFun+'×':'')+'</span></div>'+card(c,S.mk[c.id],S.drawn,1,1)+'</div>'})}
 app.innerHTML=h;tickCd()}
 function tickCd(){var l=Math.max(0,S.endAt-Date.now()),e=document.getElementById('cd'),g=document.getElementById('bigcd');e&&(e.textContent=Math.ceil(l/1000));g&&(g.textContent=l>0?Math.ceil(l/1000):'GO!');var p=document.getElementById('pb');p&&(p.style.width=(l/S.total*100)+'%')}
 setInterval(tickCd,200);

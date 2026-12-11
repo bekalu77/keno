@@ -4,7 +4,7 @@ module.exports = async (req, res) => {
   try {
     const a = await L.auth(req); if (a.e) return L.fail(res, a.e);
     const k = L.clock(), full = req.query.full === '1' || +req.query.r !== k.r;
-    const out = { round: k.r, phase: k.phase, left: k.left, cfg: L.C, tok: a.tok, drawn: L.drawOrder(k.r).slice(0, k.shown) };
+    const out = { round: k.r, phase: k.phase, left: k.left, cfg: { ...L.C, linePay: L.LINE_PAY }, tok: a.tok, drawn: L.drawOrder(k.r).slice(0, k.shown) };
     if (full) {
       await L.settleUser(a.id);
       out.cards = Array.from({ length: L.C.cards }, (_, i) => ({ id: i, nums: L.cardNums(k.r, i) }));
